@@ -1,5 +1,5 @@
 # Lives in TheRadicalOnes/.github at .github/workflows/ai-review.yml
-# Reusable workflow: asks Claude to review a PR when someone comments `/ai-review` on it.
+# Reusable workflow: asks Claude to review a PR when someone comments `/code-review` on it.
 # Each repo calls this with a small caller file. Change the prompt, the default model or the rules here only.
 name: AI code review (reusable)
 
@@ -17,15 +17,15 @@ on:
 
 jobs:
   review:
-    # Review only when a comment on a pull request starts with /ai-review.
+    # Review only when a comment on a pull request starts with /code-review.
     # The action itself checks that the person who commented has write access to the repo.
     if: >
       github.event_name == 'issue_comment'
       && github.event.issue.pull_request
-      && startsWith(github.event.comment.body, '/ai-review')
+      && startsWith(github.event.comment.body, '/code-review')
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # A new /ai-review on the same PR while a review is running cancels the old run.
+    # A new /code-review on the same PR while a review is running cancels the old run.
     concurrency:
       group: ai-review-${{ github.repository }}-${{ github.event.issue.number }}
       cancel-in-progress: true
