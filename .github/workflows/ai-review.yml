@@ -45,7 +45,7 @@ jobs:
       id-token: write
     env:
       # The model used when the caller passes none. Change it here to switch every repo at once.
-      MODEL: ${{ inputs.model || 'claude-sonnet-5-5' }}
+      MODEL: ${{ inputs.model || 'claude-opus-5-5' }}
       PR_NUMBER: ${{ github.event.issue.number }}
     steps:
       - name: Show that the review started
