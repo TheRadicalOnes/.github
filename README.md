@@ -7,7 +7,7 @@ Organization-wide defaults for TheRadicalOnes. GitHub uses these in any repo tha
 | [`.github/pull_request_template.md`](.github/pull_request_template.md) | Default PR template |
 | [`.github/workflows/pr-template.yml`](.github/workflows/pr-template.yml) | Reusable workflow that adds the PR template to PRs opened outside the website (Gearset, CLI, IDEs) |
 | [`.github/workflows/request-review-slack.yml`](.github/workflows/request-review-slack.yml) | Reusable workflow that posts a PR to Slack when it has the `needs review` label and isn't a draft |
-| [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) | Reusable workflow that asks Claude to review a PR when it has the `needs review` label and isn't a draft |
+| [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) | Reusable workflow that asks Claude to review a PR when someone comments `/ai-review` on it |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Default contributing guide: PR conventions, and where to find each project's branch and release rules |
 
 Edit a file here and it changes for every repo that uses the default.
@@ -57,14 +57,14 @@ The repo needs a `needs review` label, and the file has to be on every branch th
 
 ## Adding the AI code review workflow to a repo
 
-To have Claude review a repo's PRs when they need a review, add this file to the repo as `.github/workflows/ai-review.yml`:
+To let people ask Claude for a review on a repo's PRs, add this file to the repo's default branch as `.github/workflows/ai-review.yml`:
 
 ```yaml
 name: AI code review
 
 on:
-  pull_request:
-    types: [labeled, ready_for_review]
+  issue_comment:
+    types: [created]
 
 jobs:
   review:
@@ -79,8 +79,8 @@ jobs:
     secrets: inherit
 ```
 
-It reviews when the `needs review` label is added to a non-draft PR, or when a draft that already has the label is marked "Ready for review", the same rule as the Slack workflow. It skips Gearset promotion PRs (`gs-pipeline/*`). Claude posts a comment on each line with a problem and one summary comment that names the model. It is only allowed to read the PR and post comments, so it can't approve, block or push.
+To start a review, comment `/ai-review` on the PR. An eyes reaction on the comment shows that the review started. Claude posts a comment on each line with a problem and one summary comment that names the model. It is only allowed to read the PR and post comments, so it can't approve, block or push. Only people with write access to the repo can start a review, and a new `/ai-review` while one is running cancels the old run.
 
 The model is `claude-sonnet-5-5` unless the `AI_REVIEW_MODEL` variable is set for the org or the repo, and the repo's value wins. To change the default for every repo, edit `MODEL` in the reusable workflow.
 
-The repo needs a `needs review` label, the [Claude GitHub App](https://github.com/apps/claude) installed and access to the org secret `ANTHROPIC_API_KEY`. Like the Slack workflow, the file has to be on every branch that PRs target.
+The repo needs the [Claude GitHub App](https://github.com/apps/claude) installed and access to the org secret `ANTHROPIC_API_KEY`. GitHub runs comment workflows from the default branch only, so the file doesn't have to be on any other branch.

@@ -1,5 +1,5 @@
 # Lives in TheRadicalOnes/.github at .github/workflows/ai-review.yml
-# Reusable workflow: asks Claude to review a PR when it has the `needs review` label and isn't a draft.
+# Reusable workflow: asks Claude to review a PR when someone comments `/ai-review` on it.
 # Each repo calls this with a small caller file. Change the prompt, the default model or the rules here only.
 name: AI code review (reusable)
 
@@ -17,22 +17,17 @@ on:
 
 jobs:
   review:
-    # Review when:
-    #  - someone adds the "needs review" label to a non-draft PR, or
-    #  - a draft that already has the label is marked "Ready for review"
-    # Gearset promotion PRs (gs-pipeline/*) are skipped.
+    # Review only when a comment on a pull request starts with /ai-review.
+    # The action itself checks that the person who commented has write access to the repo.
     if: >
-      ((github.event.action == 'labeled'
-        && github.event.label.name == 'needs review'
-        && github.event.pull_request.draft == false)
-      || (github.event.action == 'ready_for_review'
-        && contains(github.event.pull_request.labels.*.name, 'needs review')))
-      && !startsWith(github.event.pull_request.head.ref, 'gs-pipeline/')
+      github.event_name == 'issue_comment'
+      && github.event.issue.pull_request
+      && startsWith(github.event.comment.body, '/ai-review')
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    # Adding the label again while a review is running cancels the old run.
+    # A new /ai-review on the same PR while a review is running cancels the old run.
     concurrency:
-      group: ai-review-${{ github.repository }}-${{ github.event.pull_request.number }}
+      group: ai-review-${{ github.repository }}-${{ github.event.issue.number }}
       cancel-in-progress: true
     permissions:
       contents: read
@@ -42,8 +37,18 @@ jobs:
       # The model used when the caller passes none. Change it here to switch every repo at once.
       MODEL: ${{ inputs.model || 'claude-sonnet-5-5' }}
     steps:
+      - name: Show that the review started
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh api --silent -X POST
+          "repos/${{ github.repository }}/issues/comments/${{ github.event.comment.id }}/reactions"
+          -f content=eyes
+
+      # Comment events start on the default branch, so check out the PR's own code.
       - uses: actions/checkout@v6
         with:
+          ref: refs/pull/${{ github.event.issue.number }}/head
           fetch-depth: 1
 
       - uses: anthropics/claude-code-action@v1
@@ -51,10 +56,10 @@ jobs:
           anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
           prompt: |
             REPO: ${{ github.repository }}
-            PR NUMBER: ${{ github.event.pull_request.number }}
+            PR NUMBER: ${{ github.event.issue.number }}
             MODEL: ${{ env.MODEL }}
 
-            Review this pull request. The PR branch is already checked out in the current directory.
+            Review this pull request. The PR's code is already checked out in the current directory.
             Use `gh pr view` and `gh pr diff` to see the change, and read the surrounding code where you need it.
             If the repository has a CLAUDE.md, follow its rules.
 
