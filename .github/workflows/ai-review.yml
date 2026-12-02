@@ -116,11 +116,21 @@ jobs:
             --disallowedTools "Bash,Edit,Write,NotebookEdit,WebFetch,WebSearch"
             --json-schema '{"type":"object","properties":{"summary":{"type":"string"}},"required":["summary"]}'
 
+      # The action hides Claude's output. When Claude fails, print only its final message,
+      # which holds the API error (for example a missing credit balance or a bad key).
+      - name: Show why Claude stopped
+        if: failure() && steps.claude.outputs.execution_file != ''
+        env:
+          EXECUTION_FILE: ${{ steps.claude.outputs.execution_file }}
+        run: >
+          jq -r '[.[] | select(.type == "result")] | last
+          | "Claude stopped: \(.result // .errors // "no message")"' "$EXECUTION_FILE"
+
       - name: Post the summary
-        if: steps.claude.outputs.structured_output != ''
+        if: success() && steps.claude.outputs.structured_output != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          SUMMARY: ${{ fromJSON(steps.claude.outputs.structured_output).summary }}
+          SUMMARY: ${{ fromJSON(steps.claude.outputs.structured_output || '{}').summary }}
         run: |
           {
             printf '%s\n\n' "$SUMMARY"
