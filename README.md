@@ -76,7 +76,9 @@ jobs:
       contents: read
       pull-requests: write
       id-token: write
-    secrets: inherit
+    # Pass only the key the review needs, not every secret in the repo.
+    secrets:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
 ```
 
 To start a review, comment `/code-review` on the PR. An eyes reaction on the comment shows that the review started. Claude posts a comment on each line with a problem, and the workflow then posts one summary comment that names the model. Claude gets no shell: it can only read the PR and the code and leave line comments, so it can't approve, block or push. Only people with write access to the repo can start a review, and a new `/code-review` while one is running cancels the old run. PRs from forks are skipped.
