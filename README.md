@@ -92,7 +92,7 @@ jobs:
       CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
 ```
 
-To start a review, comment `/code-review` on the PR. An eyes reaction on the comment shows that the review started. Claude posts a comment on each line with a problem, and the workflow then posts one summary comment that names the model. Claude gets no shell: it can only read the PR and the code and leave line comments, so it can't approve, block or push. Only people with write access to the repo can start a review, and a new `/code-review` while one is running cancels the old run. PRs from forks are skipped.
+To start a review, comment `/code-review` on the PR. An eyes reaction on the comment shows that the review started. Claude posts a comment on each line with a problem, and the workflow then posts one summary comment that names the model. Claude gets no shell: it can only read the PR and the code and leave line comments, so it can't approve, block or push. Only people with write access to the repo can start a review, and a new `/code-review` while one is running cancels the old run. A review of a PR from a fork stops with a message before any of the fork's code is downloaded.
 
 You can also start a review from the repo's Actions tab: open **AI code review**, click **Run workflow**, leave "Use workflow from" on the default branch and type the branch or PR number to review. The branch needs an open PR. A run started this way can't post comments on lines, so the summary lists each problem with its file and line, and the review also shows on the run's page.
 
