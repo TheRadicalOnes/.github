@@ -14,6 +14,11 @@ on:
         type: string
         required: false
         default: ""
+      effort:
+        description: Effort level (low, medium, high, xhigh or max). Empty uses AI_REVIEW_EFFORT or medium.
+        type: string
+        required: false
+        default: ""
     secrets:
       ANTHROPIC_API_KEY:
         required: true
@@ -46,6 +51,8 @@ jobs:
     env:
       # The model used when the caller passes none. Change it here to switch every repo at once.
       MODEL: ${{ inputs.model || 'claude-opus-5-5' }}
+      # The effort used when neither the caller nor the AI_REVIEW_EFFORT variable sets one.
+      EFFORT: ${{ inputs.effort || vars.AI_REVIEW_EFFORT || 'medium' }}
       PR_NUMBER: ${{ github.event.issue.number }}
     steps:
       - name: Show that the review started
@@ -56,6 +63,13 @@ jobs:
           gh api --silent -X POST
           "repos/${{ github.repository }}/issues/comments/${{ github.event.comment.id }}/reactions"
           -f content=eyes
+
+      - name: Check the effort setting
+        run: |
+          case "$EFFORT" in
+            low|medium|high|xhigh|max) echo "Reviewing with $MODEL at $EFFORT effort" ;;
+            *) echo "::error::AI_REVIEW_EFFORT must be low, medium, high, xhigh or max, not '$EFFORT'"; exit 1 ;;
+          esac
 
       # The default branch goes at the workspace root, so Claude's settings come from there,
       # and the PR's code goes in a subfolder that Claude can only read.
@@ -109,6 +123,7 @@ jobs:
             GitHub Markdown. The workflow posts it as a comment on the pull request.
           claude_args: |
             --model ${{ env.MODEL }}
+            --effort ${{ env.EFFORT }}
             --max-turns 60
             --permission-mode default
             --add-dir pr-head
@@ -134,6 +149,6 @@ jobs:
         run: |
           {
             printf '%s\n\n' "$SUMMARY"
-            printf '_Reviewed by %s (AI). A person still has to review this pull request._\n' "$MODEL"
+            printf '_Reviewed by %s at %s effort (AI). A person still has to review this pull request._\n' "$MODEL" "$EFFORT"
           } > .ai-review/summary.md
           gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --body-file .ai-review/summary.md
