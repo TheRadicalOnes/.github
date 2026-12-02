@@ -121,6 +121,12 @@ jobs:
               exit 1
             fi
           fi
+          # Stop before anything from a fork is checked out. The action would skip it anyway.
+          fork=$(gh pr view "$number" --repo "$GITHUB_REPOSITORY" --json isCrossRepository -q .isCrossRepository)
+          if [ "$fork" = "true" ]; then
+            echo "::error::Pull request #$number comes from a fork. AI reviews only run on branches in this repository."
+            exit 1
+          fi
           echo "Reviewing pull request #$number"
           echo "number=$number" >> "$GITHUB_OUTPUT"
 
