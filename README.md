@@ -7,6 +7,7 @@ Organization-wide defaults for TheRadicalOnes. GitHub uses these in any repo tha
 | [`.github/pull_request_template.md`](.github/pull_request_template.md) | Default PR template |
 | [`.github/workflows/pr-template.yml`](.github/workflows/pr-template.yml) | Reusable workflow that adds the PR template to PRs opened outside the website (Gearset, CLI, IDEs) |
 | [`.github/workflows/request-review-slack.yml`](.github/workflows/request-review-slack.yml) | Reusable workflow that posts a PR to Slack when it has the `needs review` label and isn't a draft |
+| [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) | Reusable workflow that asks Claude to review a PR when it has the `needs review` label and isn't a draft |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Default contributing guide: PR conventions, and where to find each project's branch and release rules |
 
 Edit a file here and it changes for every repo that uses the default.
@@ -53,3 +54,33 @@ jobs:
 It posts when the `needs review` label is added to a non-draft PR, or when a draft that already has the label is marked "Ready for review". Drafts are never posted.
 
 The repo needs a `needs review` label, and the file has to be on every branch that PRs target (`main`, `development`, etc.): the workflow only runs for PRs whose target branch contains it. The Slack webhook comes from the org secret `SLACK_WEBHOOK_URL`.
+
+## Adding the AI code review workflow to a repo
+
+To have Claude review a repo's PRs when they need a review, add this file to the repo as `.github/workflows/ai-review.yml`:
+
+```yaml
+name: AI code review
+
+on:
+  pull_request:
+    types: [labeled, ready_for_review]
+
+jobs:
+  review:
+    uses: TheRadicalOnes/.github/.github/workflows/ai-review.yml@main
+    with:
+      # Empty unless an admin sets the AI_REVIEW_MODEL variable for the org or this repo.
+      model: ${{ vars.AI_REVIEW_MODEL }}
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    secrets: inherit
+```
+
+It reviews when the `needs review` label is added to a non-draft PR, or when a draft that already has the label is marked "Ready for review", the same rule as the Slack workflow. It skips Gearset promotion PRs (`gs-pipeline/*`). Claude posts a comment on each line with a problem and one summary comment that names the model. It is only allowed to read the PR and post comments, so it can't approve, block or push.
+
+The model is `claude-sonnet-5-5` unless the `AI_REVIEW_MODEL` variable is set for the org or the repo, and the repo's value wins. To change the default for every repo, edit `MODEL` in the reusable workflow.
+
+The repo needs a `needs review` label, the [Claude GitHub App](https://github.com/apps/claude) installed and access to the org secret `ANTHROPIC_API_KEY`. Like the Slack workflow, the file has to be on every branch that PRs target.
