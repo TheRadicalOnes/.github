@@ -1,0 +1,243 @@
+# Review rules
+
+Claude follows these rules in every AI code review in this organization. They come from the team's Code Conventions and Guideline document. To change a rule, open a pull request on this file, and the change applies to every repo from the next review after it is merged.
+
+## How to apply
+
+- Apply the rules only to what the pull request adds or changes. Code that the pull request did not touch is not reported, even when it sits in the same file and breaks a rule. A file that the pull request adds is reviewed in full.
+- A component that already exists on the base branch keeps its name. The naming rules and the `R1_` prefix apply only to components that the pull request creates.
+- A rule written with "must" is a problem to fix before merging. A rule written with "should" is a suggestion, and it is dropped when the pull request description gives a sensible reason for doing it differently.
+- Name the rule in each finding and say whether it is a must or a should.
+- When the same rule is broken in several places, report the first place and list the others with it.
+- When the repo has a formatter set up, such as a `.prettierrc` that uses `prettier-plugin-apex`, do not report indentation, spacing, line breaks or line length, because the formatter decides those.
+- Limits that need counting, such as complexity or lines per method, are reported only when the code is clearly over the limit, together with the number you counted.
+- Test coverage cannot be measured in a review. Report new behavior that no test covers, and do not state a coverage percentage.
+- The rules are written for Salesforce code and metadata. In other code, such as scripts, workflows and documentation, only the rules under General that fit the language apply.
+- The repo's root `CLAUDE.md` can add rules or change these for that repo, and it wins where the two differ.
+
+## Prefix
+
+Everything the team creates must start with `R1_`. That covers Apex classes, interfaces, enums and triggers, Aura bundles, Visualforce pages and components, Flows, validation rules, custom objects, custom fields (on standard objects too), custom metadata types, custom settings, platform events, custom labels, custom permissions, permission sets and permission set groups, record types, Lightning pages, apps, tabs, email templates, static resources and named credentials.
+
+- The prefix must be written exactly as `R1_` and be followed by a name in Pascal Case, as in `R1_AccountService`. Lightning Web Components use the lowercase `r1_`, as in `r1_accountLookup`.
+- The prefix must not be repeated or combined with another prefix or namespace.
+- Labels do not carry the prefix, and neither do the things inside a component: methods, variables, properties, inner classes, test methods, Flow resources and Flow elements.
+- Standard metadata and metadata from a third-party package keep their names.
+- In a repo whose `sfdx-project.json` sets a namespace, the namespace replaces the prefix.
+
+## General
+
+- The body of every `if`, `else`, `for`, `while` and `do` must be in braces, even when it is one statement.
+- Dead code must be removed: unused variables, empty blocks and code that was commented out to keep it. A private method that nothing calls should be removed too.
+- When the pull request deletes a method or class, nothing must still use it, and that includes `Type.forName`, Flows and Lightning components that call it through `@AuraEnabled`.
+- The parameters and the return type of a method that is already in use must not change, and the new behavior goes in an overload or a new method.
+- Recursion should be avoided unless the end condition is clear and the maximum depth is known. A trigger handler stops re-processing with a static `Set` of the record Ids it already handled.
+- Logs must not contain credentials, tokens or personal data. Temporary `System.debug` lines should be removed before merging, and the ones that stay should set a logging level.
+- Lines should stay within 120 characters, and indentation should be 4 spaces with no tabs. A long expression should break after a comma and before an operator, with the new line aligned with the start of the expression above.
+- SOQL keywords should be in uppercase.
+- Class members should come in this order: constants, static variables, instance variables, constructors, public methods, private methods, inner classes.
+- A method should do one job. Repeated logic should move to a shared method, and deep nesting should become guard clauses with early returns.
+- A class should have one responsibility, and it should depend on an interface where a direct dependency would force changes in many classes. Report design problems like these only when they are clear in the changed code, and say what to split or extract.
+
+Complexity and size have a target and a hard limit, and lines that hold only comments or blanks do not count.
+
+| Measure | Should stay at or under | Must not go over |
+|---|---|---|
+| Cyclomatic complexity of a method | 7 | 10 |
+| Cognitive complexity of a method | 10 | 15 |
+| Cyclomatic complexity of a class | 40 | 80 |
+| Lines of code in a method | 30 | 50 |
+| Lines of code in a class | 300 | 500 |
+| Lines of code in a test class | 500 | 1000 |
+| Methods in a class | 15 | 25 |
+| Fields in a class | 10 | 15 |
+| Parameters of a method | 3 | 4 |
+| Nesting depth of control structures | 2 | 3 |
+
+- When code goes over a limit, suggest the fix: smaller private methods with clear names, guard clauses, a Boolean method for a long condition, a wrapper class for many parameters, or a Map or strategy in place of a long `if` and `else` chain.
+- A `@SuppressWarnings` for one of these limits must name the specific PMD rule, never all rules, and must have a comment above the method that explains why.
+
+## Triggers
+
+- An object must have one trigger, named `R1_<Object>Trigger`, that handles every event it needs, and a pull request must not add a second one.
+- A trigger must only call its handler, with no SOQL, DML or business logic of its own.
+- A handler must extend `R1_TriggerHandler` and be named `R1_<Object>TriggerHandler`. On an object that belongs to a managed package with its own trigger framework, such as Fonteva, the handler uses that framework.
+- A handler must only route each event, and the business logic lives in service classes with one method for each behavior.
+- Trigger code must handle every record it receives, which can be 200 in one run, and must not read only `Trigger.new[0]` or the first item of a list.
+- An after trigger must not update the same records that fired it, because that logic belongs in a before trigger.
+- A Flow and a trigger must not do the same job for the same event on one object.
+- A change that leaves a trigger bypass switched on, through `R1_TriggerSetting__mdt` or the `R1_BypassTriggers` custom permission, must say why and for how long.
+
+## Apex
+
+### Layers
+
+Each class must belong to one layer and do only the job of that layer. Calls must only go down, from an entry point to a service and from a service to a selector.
+
+| Layer | What it is | SOQL | DML |
+|---|---|---|---|
+| Entry point | Trigger handler, `@AuraEnabled` controller, REST resource, Batch or Queueable. It receives the input, checks it, calls a service and returns the result. | No | No |
+| Service | The business logic, such as `R1_AccountService` | No, it calls a selector | Yes |
+| Selector | Every query for one object, such as `R1_AccountSelector` | Yes | No |
+
+### Sharing
+
+- Every top-level class must declare `with sharing`, `without sharing` or `inherited sharing`.
+- Entry points and selectors must use `with sharing`, which is also the default for every other class.
+- Service and utility classes that are called from different contexts should use `inherited sharing`.
+- A `without sharing` class must have a comment above it that explains why the code needs records the user cannot see.
+
+### Security
+
+- Code that reads or writes data for a user must enforce that user's permissions, with `WITH USER_MODE` in SOQL and `as user` or `AccessLevel.USER_MODE` in DML.
+- `Security.stripInaccessible` should be used when the code has to drop the fields a user cannot access without failing the whole operation.
+- Dynamic SOQL must use bind variables, for example through `Database.queryWithBinds`. A value that has to be concatenated must go through `String.escapeSingleQuotes`, and object and field names must be checked against a fixed list.
+- Credentials, tokens and endpoints must not be written in the code, because they belong in Named Credentials.
+
+### Queries and DML
+
+- SOQL and DML must not run inside a loop. Query once, look records up with Maps and Sets, and run one DML statement per object and operation on a collection.
+- A query must select only the fields the code uses and must filter with a selective `WHERE` clause, on indexed fields where possible.
+- A query that can return many records should use a SOQL `for` loop, and a query that needs only some of the records should use `LIMIT`.
+- Where it is acceptable that some records fail, the `Database` methods should be used with `allOrNone` set to false, and the result of each record checked.
+- Setup objects such as User must not be changed in the same transaction as other objects, and an asynchronous job is the way to separate them.
+
+### Exceptions
+
+- A `catch` block must not be empty.
+- Code should catch the most specific exception type it can handle and let the rest pass.
+- Business errors should use custom exceptions named `R1_<Name>Exception`.
+- An `@AuraEnabled` method must throw an `AuraHandledException` with a message the user can understand, and must call `setMessage` on it. Without `setMessage`, logs and tests only see "Script-thrown exception".
+- A before trigger should show validation errors with `addError` on the record or the field.
+
+### Asynchronous code
+
+- Queueable should be used in place of `@future`, which is only for a simple callout or to avoid a mixed DML error, and large volumes belong in Batch Apex.
+- A Schedulable class must only start a Batch or Queueable job and hold no logic.
+- An asynchronous job must not be started from a loop, and the limits must be checked before a job is enqueued, for example `Limits.getQueueableJobs()` against `Limits.getLimitQueueableJobs()`.
+- An asynchronous job must give the same result when it runs twice.
+
+### Hardcoded values
+
+- Record Ids must never be hardcoded, and the code uses the `DeveloperName` of the record type, queue or custom metadata record in their place.
+- Fixed values should be named constants, text shown to users should be Custom Labels, and values an admin may need to change should be Custom Metadata.
+
+## Tests
+
+- New and changed behavior must have tests. The team's standard is 85% coverage in each class, from tests with assertions.
+- Every test method must have assertions, and every assertion must carry a message that explains the failure. New tests should use the `Assert` class, such as `Assert.areEqual` and `Assert.isTrue`.
+- Tests should cover the positive case, the negative case, boundary values and user permissions with `System.runAs`. A trigger must have a test with 200 records.
+- Test data must be created inside the test, with a test data factory (`R1_TestDataFactory`) and `@TestSetup`. `SeeAllData=true` must not be used.
+- Tests must not make real callouts and use `HttpCalloutMock` in their place.
+- Asynchronous code must run between `Test.startTest()` and `Test.stopTest()`, so the job finishes before the assertions.
+- Test data must satisfy the active validation rules. A rule must not be switched off to make a test pass.
+
+## Naming
+
+The name of a new class, trigger or other component must follow these rules. Names inside the code, such as methods, variables, properties and constants, should follow them.
+
+- Names must be in English and say what the thing is for. A name that needs a comment to explain it should change: `notifyOwnerWhenTaskIsUpdated` is clear and `notifyUser` is not.
+- Names should be easy to say, should avoid abbreviations and filler words such as Data, Info and Object, and should use one word for one concept. Common acronyms such as URL and HTTP are fine.
+- A single-letter name should be used only for a loop index (`i`, `j`, `k`) or a variable that lives for up to three lines. A variable name should stay under 30 characters.
+
+| Apex | Rule | Example |
+|---|---|---|
+| Class | `R1_`, a noun in Pascal Case, and the suffix for its job | `R1_AccountService` |
+| Test class | The class under test plus `_Test`, one test class per class | `R1_AccountService_Test` |
+| Test support class | Ends in `Factory` or `Mock` | `R1_AccountCalloutMock` |
+| Interface | `R1_I` and the behavior it defines | `R1_INotifiable` |
+| Enum | `R1_` and a singular name, with values in uppercase SNAKE_CASE | `R1_Priority { LOW, MEDIUM, HIGH }` |
+| Method | A verb in camelCase | `selectByIds` |
+| Test method | `should<ExpectedBehavior>_When<Condition>` | `shouldSendNotification_WhenPriceIsUpdated` |
+| Property, parameter, local variable | camelCase | `greetingMessage` |
+| Constant | `static final` in uppercase SNAKE_CASE | `MAX_CLASS_SIZE` |
+| Collection | A plural noun. Maps are named `valuesByKey` and sets of Ids end in `Ids`. | `accountsById`, `accountIds` |
+| Boolean | Starts with `is`, `has` or `can` | `isEnrolled` |
+
+- The class suffixes are `Trigger`, `TriggerHandler`, `Service`, `Selector`, `Wrapper` for a model or wrapper, `Ws` for SOAP, `Rest`, `EmailHandler`, `Future`, `Batch`, `Schedulable`, `Queueable`, `Exception` and `Factory`. A class must not combine several suffixes.
+- Method verbs have fixed meanings: `select` queries the database, `get` returns a value that is already in memory, `create`, `update` and `delete` run that DML, `validate` checks rules and reports errors, `is`, `has` and `can` return a Boolean, and `to` converts a value to another type.
+- A method name must not hide a side effect. A method that selects a contact and creates one when it finds none is `selectOrCreateContactByFullName`.
+
+| Metadata | Rule | Example |
+|---|---|---|
+| Custom object | `R1_` and a singular name in Pascal Case, with the plural label and the description filled in | `R1_AssignedTruck__c` |
+| Custom field | `R1_` and a name in Pascal Case, with a description of what it is for and how it is filled | `R1_Priority__c` |
+| Checkbox field | Starts with `Is`, `Has` or `Can` | `R1_IsActive__c` |
+| Date or Date/Time field | Ends in `Date` or `DateTime` | `R1_ContractEndDate__c` |
+| Lookup or master-detail field | Named after the related object, without `Id` | `R1_AssignedTruck__c` |
+| Custom metadata type | Singular name | `R1_TriggerSetting__mdt` |
+| Custom label | Named after the purpose of the text, not the text | `R1_AccountSaveSuccess` |
+| Custom permission | Named after what it allows | `R1_BypassTriggers` |
+| Permission set | Named after a job function, not a person or a team | `R1_SalesOperations` |
+| Platform event | Past tense | `R1_OrderShipped__e` |
+| Lightning Web Component | Folder and files named `r1_<camelCase>`, with no `Cmp` suffix | `r1_accountLookup` |
+| Aura bundle and Aura event | `R1_<PascalCase>` and `R1_<Name>Evt` | `R1_AccountSelectedEvt` |
+| Visualforce page and component | `R1_<ObjectOrController><Description>`, and components end in `Cmp` | `R1_AccountViewSalesRep` |
+
+- In a Lightning Web Component, the JavaScript class is in Pascal Case without the prefix, `@api` properties are in camelCase, event handlers start with `handle`, and custom event names are all lowercase, such as `accountselected`.
+- New user interface should be a Lightning Web Component, and Visualforce needs a reason such as rendering a PDF.
+
+## Flows
+
+A new Flow's API name must start with `R1_`, and its label must follow the pattern for its type. The API name should be `R1_` plus the label with spaces and special characters replaced by underscores, as in `R1_Record_Trigger_Order_Before_Save`.
+
+| Flow type | Label |
+|---|---|
+| Screen Flow | `Screen Flow: <Object> <Description>` |
+| Record-triggered | `Record-Trigger: <Object> Before Save`, `After Save` or `Before Delete` |
+| Schedule-triggered | `<Object> Schedule: <Description>` |
+| Platform event-triggered | `Platform Event-Trigger: <Description>` |
+| Autolaunched (subflow) | `Subflow: <Description>` or `Subflow: <Object> Handler` |
+| Other types | `<Flow Type>: <Description>` |
+
+- Resources should be named `<prefix>_<ShortDescription>`. Variables use `varB_` (Boolean), `varC_` (currency), `varD_` (date), `varDT_` (date and time), `varMSP_` (multi-select picklist), `varN_` (number), `varP_` (picklist), `varR_` (record or record collection) and `varT_` (text). Formulas use `forB_`, `forC_`, `forD_`, `forDT_`, `forN_` and `forT_`. The others are `con_` for constants, `textT_` for text templates, `choice_`, `recChoice_`, `picChoice_` and `colChoice_` for choices, and `stage_` for stages. The variable that receives the record Id is named `recordId`.
+- An element's label should say what it does, such as "Get Leads", "Set Stage to Closed Won" or "Loop Through Opportunities". A Decision is worded as a question and its outcomes as answers.
+- Get, Create, Update and Delete Records elements must not sit inside a loop. The Flow adds the records to a collection and runs one operation after the loop.
+- A record-triggered Flow must have entry conditions, and there should be one record-triggered Flow per object and event.
+- A Flow must not have more than 50 elements, and a larger Flow is split into subflows. Repeated logic should move to a subflow too.
+- Every data element and action element must have a fault path that logs the error or notifies someone.
+- The Flow, and each element that is not trivial, must have a description.
+- The entry conditions should check the `R1_BypassTriggers` custom permission, so the Flow can be skipped during a data migration.
+- A before-save Flow should be used to update fields on the same record, and an after-save Flow for everything else. Complex logic, high volumes and anything that needs unit tests should be Apex.
+
+## Validation rules
+
+- The name must be `R1_<FieldOrTopic>_<Condition>`, as in `R1_CloseDate_NotInPast`.
+- The rule must have a description that gives the business reason.
+- The error message must tell the user what is wrong and how to fix it, without technical terms or Ids. It should show on the field when the rule is about one field.
+- The formula must not hardcode record Ids, user Ids or profile names, and uses `$RecordType.DeveloperName`, `$CustomMetadata` or `$Label` in their place.
+- The formula must include the bypass `NOT($Permission.R1_BypassValidationRules)`, and never a bypass by profile name or user Id.
+- The formula must handle blank values with `ISBLANK`.
+- The formula should use `ISNEW`, `ISCHANGED` or `PRIORVALUE` so that it only checks the cases that need it and old records can still be saved.
+- The formula should stay short, and a long one belongs in a Flow or in Apex.
+
+## Comments
+
+- Every class must start with an ApexDoc header that says why the class exists. `@group` and `@example` are added only when they help. The header of a test class reads "Test class of {@link ClassName}" and uses the same `@group` as the class it tests.
+- ApexDoc should not carry the author, dates or a list of changes, because Git already has them.
+- Public and global methods should have an ApexDoc comment that says why the method exists, with one `@param` line for each parameter and a `@return` line when it returns something.
+- A comment should explain why the code is there or why it is done that way. A comment that repeats what the code or a name already says should be removed.
+- A workaround for a platform limit or bug should have a comment with a ticket number or a link, and a `TODO` should have a ticket number.
+- A variable whose purpose is hard to see should have a short comment.
+
+## Additions
+
+These rules are not in the Code Conventions and Guideline document yet.
+
+- `@TestVisible` must not be put on a method. Tests go through the public methods of a class, and logic that needs its own test moves to a place where it can be public. A `@TestVisible` field or constructor is fine.
+- A new metadata file must declare the newest API version the repo uses, which is `sourceApiVersion` in `sfdx-project.json`, and must not keep an older version copied from a neighboring file.
+- A new Apex class behind a user interface, meaning a class with `@AuraEnabled` methods or the controller of a Visualforce page, must get Apex class access in a permission set or a profile in the same pull request.
+- Tests must not depend on data or setup that happens to exist in the org, such as existing records, the currency setup, default record types or features that are switched on. A test creates or mocks what it needs, so it passes in an empty org.
+- `System.LimitException` cannot be caught, so code must stay inside the governor limits and must not rely on a `try` and `catch` to recover from one.
+- A class or method that a test replaces with a mock must be declared `virtual`, because Apex classes and methods cannot be extended or overridden by default.
+- A comment should not name other classes, methods, fields or triggers, because a rename makes the comment wrong. ApexDoc links such as `{@link}` and `@see` are fine.
+
+### Formatting
+
+Where the repo has no formatter, new code should follow this formatting:
+
+- The opening brace stays on the line of its statement, and `} else {` and `} catch (...) {` stay on one line.
+- Each statement is on its own line, and each declaration declares one variable.
+- An annotation goes on its own line above the signature.
+- Modifiers come in this order: access (`private`, `protected`, `public` or `global`), then `virtual` or `abstract`, then the sharing mode.
+- One blank line separates the members of a class.
