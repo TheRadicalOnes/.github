@@ -220,6 +220,61 @@ A new Flow's API name must start with `R1_`, and its label must follow the patte
 - A workaround for a platform limit or bug should have a comment with a ticket number or a link, and a `TODO` should have a ticket number.
 - A variable whose purpose is hard to see should have a short comment.
 
+## Lightning Web Components
+
+These rules follow Salesforce's [best practices for Lightning Web Components](https://developer.salesforce.com/docs/platform/lwc/guide/get-started-best-practices.html) and are not in the Code Conventions and Guideline document yet. Where the repo runs ESLint with `@salesforce/eslint-config-lwc`, leave what ESLint reports to ESLint.
+
+### Data
+
+- A component should read and write records through Lightning Data Service when it can do the job. The first choice is the `lightning-record-form`, `lightning-record-edit-form` and `lightning-record-view-form` base components, then a wire adapter such as `getRecord` or GraphQL, and Apex comes last.
+- Apex should be used for what Lightning Data Service cannot do, such as objects the User Interface API does not support (Task and Event), a list of records picked by criteria, or several records saved in one transaction.
+- An Apex method that only reads data should be marked `@AuraEnabled(cacheable=true)`.
+- `getRecord` should ask for the fields the component uses and not for a layout, and `getRecordUi` should not be used when the component needs only record data.
+- A query behind a component should set a `LIMIT` and page through large results.
+- A component should not call the server to filter or sort data it already holds.
+- Components that need the same data should share it through properties and events, or through one component that loads it, so that each one does not call the server on its own.
+- Data the user may never look at should load only when it is needed, for example inside a `lightning-tab` or behind conditional rendering.
+- After Apex changes data, the component should refresh what it shows, with `refreshApex()` for wired Apex data and `notifyRecordUpdateAvailable()` for records that Lightning Data Service holds.
+
+### Communication
+
+- A parent should pass data to a child through `@api` properties, and a child should tell its parent through events. Lightning Message Service should be used only between components that have no common parent the team controls.
+- An `@api` property should be preferred over an `@api` method.
+- A component should dispatch `CustomEvent`, with `bubbles` and `composed` left as false unless the event has to cross components. An event with both set to true becomes part of the component's public interface and needs a name that is unique everywhere.
+- The `detail` of an event should hold primitive values. An object or array is copied before it goes in `detail`, a record is passed by its Id, and an object that came from `@api` or `@wire` should never go in `detail`.
+- An object received through `@api` or `@wire` is read-only and must not be changed. The component works on a shallow copy made with the spread syntax or `Object.assign()`, and should not deep-copy with `JSON.parse(JSON.stringify())`.
+- A component offered in Lightning App Builder should work on its own, without needing another component on the page.
+
+### Rendering
+
+- Every item in a `for:each` or `iterator` loop must have a `key` that is unique in the list.
+- A long list should be paged, or should reuse a fixed number of item components, so that it does not render every record.
+- A listener added to `window`, `document` or anything else outside the component must be removed in `disconnectedCallback`.
+- The component should change what the user sees through fields and getters in the template. Direct DOM changes with `setAttribute`, `classList` or `style` should be used only when the template cannot express the change.
+- A value that can be worked out from another field should be a getter and not a second field, and fields that change together should be grouped in one object.
+- Logic that is not about the user interface should live in a separate module, so that it can be tested and reused without the component.
+- Navigation should use `NavigationMixin` from `lightning/navigation` and not `window.location`.
+- `console` calls should be removed before merging.
+
+### Look and accessibility
+
+- Base Lightning components and the Lightning Design System should be used before custom markup, custom CSS or a user interface library such as Bootstrap.
+- Icons should come from `lightning-icon` and `lightning-button-icon` where one fits.
+- Interactive elements should have labels and the accessibility attributes that screen readers need.
+- Other images should have fixed dimensions and should not be larger than the size they are shown at.
+
+### Libraries
+
+- A third-party library should be added only when the browser and the platform cannot do the job, which rules out most uses of jQuery, Lodash and Moment.
+- A library the component does need should be loaded as an LWC module, or from a static resource with `lightning/platformResourceLoader`, in its minified form.
+- Another component framework, such as React, should not be used inside a component.
+
+### Jest tests
+
+- Every new component should have a Jest test.
+- A test should check what the component does from the outside. It sets public properties and fires events, then checks the rendered DOM and the events the component dispatches.
+- `@api` should not be added to a property or method only so that a test can reach it.
+
 ## Additions
 
 These rules are not in the Code Conventions and Guideline document yet.
