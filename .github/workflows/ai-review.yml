@@ -305,8 +305,10 @@ jobs:
             matters most, and give none when nothing is worth saying.
 
             Return the `ideas` field as a GitHub Markdown list with one item per idea and no heading. Each
-            item says where the code is, with its file path and line, what to change and why that helps.
-            Return an empty string when you have no idea to give.
+            item starts with `![Idea](https://img.shields.io/badge/Idea-8250df)` and then says where the
+            code is, with its file path and line, what to change and why that helps. An idea never gets
+            one of the severity badges from the review rules. Return an empty string when you have no
+            idea to give.
 
             The team's review rules follow, so that you know what the review already checks.
 

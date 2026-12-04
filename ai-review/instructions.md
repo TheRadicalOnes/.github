@@ -15,6 +15,22 @@ Claude follows these rules in every AI code review in this organization. They co
 - The rules are written for Salesforce code and metadata. In other code, such as scripts, workflows and documentation, only the rules under General that fit the language apply.
 - The repo's root `CLAUDE.md` can add rules or change these for that repo, and it wins where the two differ. The part of that file between the `team-standards` markers is a short copy of these rules, so it never changes them.
 
+## Severity
+
+Every finding has one level. Pick it by what happens if the code is merged as it is.
+
+| Level | When it applies | Badge |
+|---|---|---|
+| Critical | A security hole, lost or corrupted data, or code that will fail in production | `![Critical](https://img.shields.io/badge/Critical-b60205)` |
+| High | A bug, or code that fails when it handles many records | `![High](https://img.shields.io/badge/High-d93f0b)` |
+| Medium | A broken "must" rule that breaks nothing today, such as a name, a layer or a missing test | `![Medium](https://img.shields.io/badge/Medium-fbca04)` |
+| Low | A broken "should" rule | `![Low](https://img.shields.io/badge/Low-0969da)` |
+
+- Start every finding with the badge of its level, in comments on lines and in the summary. Copy the badge exactly as it is in the table, and put the name of the rule after it.
+- A broken "should" rule is always Low. A broken "must" rule is Medium, unless it also fits the description of High or Critical, as SOQL inside a loop fits High.
+- When a finding fits two levels, use the higher one.
+- In the summary, list the findings from Critical to Low.
+
 ## Prefix
 
 Everything the team creates must start with `R1_`. That covers Apex classes, interfaces, enums and triggers, Aura bundles, Visualforce pages and components, Flows, validation rules, custom objects, custom fields (on standard objects too), custom metadata types, custom settings, platform events, custom labels, custom permissions, permission sets and permission set groups, record types, Lightning pages, apps, tabs, email templates, static resources and named credentials.
