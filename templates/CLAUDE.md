@@ -15,6 +15,7 @@ Fill in what is specific to this repo and delete the lines that do not apply. Wh
 - Known traps: <anything that has caught people before>
 
 <!-- team-standards:start -->
+
 ## Team standards
 
 This is the short version of the team's coding standards for Salesforce work. The AI code review checks every pull request against the [full rules](https://github.com/TheRadicalOnes/.github/blob/main/ai-review/instructions.md), and the full rules win where this summary differs. Do not edit this block here, because it is a copy of `templates/CLAUDE.md` in the TheRadicalOnes/.github repo.
@@ -142,4 +143,5 @@ public with sharing class R1_AccountSelector {
 - Ask before you run anything that changes or deletes data.
 - Never put credentials, tokens or login URLs in code or in a commit.
 - Follow the repo's `CONTRIBUTING.md` for branch names and pull request titles, and do not push to the default branch.
+
 <!-- team-standards:end -->
