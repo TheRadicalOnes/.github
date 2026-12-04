@@ -77,6 +77,7 @@ This is the short version of the team's coding standards for Salesforce work. Th
 
 - Use Queueable in place of `@future`, and Batch Apex for large volumes. A Schedulable class only starts a job.
 - Never start a job from a loop, and write a job so that running it twice gives the same result.
+- Give a Batch class, and any other job or script that changes or deletes many records in one run, a dry-run mode that is chosen by a parameter. A dry run does the same query and logic, makes no DML, callouts or emails, and reports what it would have changed. Add a test that proves it writes nothing.
 
 ### Comments
 
