@@ -93,6 +93,7 @@ This is the short version of the team's coding standards for Salesforce work. Th
 - A long call or signature breaks after the opening parenthesis, with one argument per line indented by 4 spaces and the closing parenthesis on its own line. A long chain or condition breaks before the operator.
 - SOQL keywords are in uppercase, and each clause of a long query starts its own line.
 
+<!-- prettier-ignore -->
 ```apex
 /**
  * @description Keeps every Account query in one place.
