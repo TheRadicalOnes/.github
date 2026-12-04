@@ -114,6 +114,6 @@ When both reach the workflow, the subscription token is used, and the run log sa
 Claude Code and other AI coding agents read the `CLAUDE.md` at the root of a repo before they write code. [`templates/CLAUDE.md`](templates/CLAUDE.md) gives them a short version of the team's coding standards, so the code follows the review rules from the start. It is for Salesforce repos.
 
 - In a repo with no `CLAUDE.md`, copy the template to the root of the repo and fill in the "This repo" section.
-- In a repo that already has one, copy only the block between the `team-standards:start` and `team-standards:end` lines to the end of the file.
+- In a repo that already has one, copy only the block between the `team-standards:start` and `team-standards:end` lines to the end of the file. Above the block, add a line that says the rest of the file wins where it differs from the team standards.
 
 Keep the two marker lines. They show where the shared block is, so a newer version of the template can replace it without touching the rest of the file. Put anything specific to the repo outside the block, such as a client prefix used in place of `R1_`. The AI review lets the rest of a repo's `CLAUDE.md` change the shared rules for that repo, and it treats the block as a copy that changes nothing.
