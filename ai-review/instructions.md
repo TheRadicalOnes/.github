@@ -13,7 +13,7 @@ Claude follows these rules in every AI code review in this organization. They co
 - Limits that need counting, such as complexity or lines per method, are reported only when the code is clearly over the limit, together with the number you counted.
 - Test coverage cannot be measured in a review. Report new behavior that no test covers, and do not state a coverage percentage.
 - The rules are written for Salesforce code and metadata. In other code, such as scripts, workflows and documentation, only the rules under General that fit the language apply.
-- The repo's root `CLAUDE.md` can add rules or change these for that repo, and it wins where the two differ.
+- The repo's root `CLAUDE.md` can add rules or change these for that repo, and it wins where the two differ. The part of that file between the `team-standards` markers is a short copy of these rules, so it never changes them.
 
 ## Prefix
 
@@ -33,8 +33,6 @@ Everything the team creates must start with `R1_`. That covers Apex classes, int
 - The parameters and the return type of a method that is already in use must not change, and the new behavior goes in an overload or a new method.
 - Recursion should be avoided unless the end condition is clear and the maximum depth is known. A trigger handler stops re-processing with a static `Set` of the record Ids it already handled.
 - Logs must not contain credentials, tokens or personal data. Temporary `System.debug` lines should be removed before merging, and the ones that stay should set a logging level.
-- Lines should stay within 120 characters, and indentation should be 4 spaces with no tabs. A long expression should break after a comma and before an operator, with the new line aligned with the start of the expression above.
-- SOQL keywords should be in uppercase.
 - Class members should come in this order: constants, static variables, instance variables, constructors, public methods, private methods, inner classes.
 - A method should do one job. Repeated logic should move to a shared method, and deep nesting should become guard clauses with early returns.
 - A class should have one responsibility, and it should depend on an interface where a direct dependency would force changes in many classes. Report design problems like these only when they are clear in the changed code, and say what to split or extract.
@@ -121,6 +119,48 @@ Each class must belong to one layer and do only the job of that layer. Calls mus
 
 - Record Ids must never be hardcoded, and the code uses the `DeveloperName` of the record type, queue or custom metadata record in their place.
 - Fixed values should be named constants, text shown to users should be Custom Labels, and values an admin may need to change should be Custom Metadata.
+
+### Formatting
+
+New and changed Apex should follow this formatting. JavaScript and TypeScript have their own, under Lightning Web Components.
+
+- Indentation is 4 spaces, with no tabs, and no spaces are left at the end of a line.
+- Lines stay within 120 characters.
+- The opening brace sits at the end of the line of its statement, after one space, and `} else {` and `} catch (...) {` stay on one line.
+- One space follows `if`, `for`, `while`, `switch` and `catch`.
+- Each statement is on its own line, and each declaration declares one variable.
+- One blank line separates the members of a class, and there are never two blank lines in a row.
+- An annotation goes on its own line above the class or method.
+- Modifiers come in the order access, `static`, `final`. A class is declared with its access first, then `virtual` or `abstract`, then the sharing mode, as in `public with sharing class`.
+- A call or a method signature that does not fit on one line breaks after the opening parenthesis. Each argument goes on its own line, indented by 4 spaces, and the closing parenthesis goes on its own line.
+- A long chain or condition breaks before the operator, so the new line starts with `.`, `&&`, `||`, `?` or `:` and is indented by 4 spaces.
+- SOQL keywords are in uppercase. A query that does not fit on one line goes on separate lines inside its brackets, and each clause starts its own line.
+- Braces written on one line have a space inside them, as in `{ get; set; }`, and a comma in a type is followed by a space, as in `Map<String, Object>`.
+
+```apex
+/**
+ * @description Keeps every Account query in one place.
+ */
+public with sharing class R1_AccountSelector {
+    /**
+     * @description Selects the accounts with the given Ids that are in one state.
+     * @param accountIds Ids of the accounts to select
+     * @param billingState State the accounts must be in
+     * @return Accounts that match
+     */
+    public static List<Account> selectByIdsAndState(
+        Set<Id> accountIds,
+        String billingState
+    ) {
+        return [
+            SELECT Id, Name, BillingState
+            FROM Account
+            WHERE Id IN :accountIds AND BillingState = :billingState
+            WITH USER_MODE
+        ];
+    }
+}
+```
 
 ## Tests
 
@@ -275,6 +315,10 @@ These rules follow Salesforce's [best practices for Lightning Web Components](ht
 - A test should check what the component does from the outside. It sets public properties and fires events, then checks the rendered DOM and the events the component dispatches.
 - `@api` should not be added to a property or method only so that a test can reach it.
 
+### Formatting
+
+JavaScript and TypeScript should use 2 spaces for indentation, double quotes for strings and a semicolon at the end of each statement, with lines within 120 characters.
+
 ## Additions
 
 These rules are not in the Code Conventions and Guideline document yet.
@@ -285,14 +329,5 @@ These rules are not in the Code Conventions and Guideline document yet.
 - Tests must not depend on data or setup that happens to exist in the org, such as existing records, the currency setup, default record types or features that are switched on. A test creates or mocks what it needs, so it passes in an empty org.
 - `System.LimitException` cannot be caught, so code must stay inside the governor limits and must not rely on a `try` and `catch` to recover from one.
 - A class or method that a test replaces with a mock must be declared `virtual`, because Apex classes and methods cannot be extended or overridden by default.
+- A Batch class, and any other job or script that changes or deletes many records in one run, should have a dry-run mode that is chosen by a parameter. In that mode the job runs the same query and the same logic, makes no DML, callouts or emails, and reports what it would have changed. A test should prove that the dry run writes nothing. This is for jobs that are started to process many records, and not for trigger or service code that handles the records of one save.
 - A comment should not name other classes, methods, fields or triggers, because a rename makes the comment wrong. ApexDoc links such as `{@link}` and `@see` are fine.
-
-### Formatting
-
-Where the repo has no formatter, new code should follow this formatting:
-
-- The opening brace stays on the line of its statement, and `} else {` and `} catch (...) {` stay on one line.
-- Each statement is on its own line, and each declaration declares one variable.
-- An annotation goes on its own line above the signature.
-- Modifiers come in this order: access (`private`, `protected`, `public` or `global`), then `virtual` or `abstract`, then the sharing mode.
-- One blank line separates the members of a class.

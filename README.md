@@ -9,6 +9,7 @@ Organization-wide defaults for TheRadicalOnes. GitHub uses these in any repo tha
 | [`.github/workflows/request-review-slack.yml`](.github/workflows/request-review-slack.yml) | Reusable workflow that posts a PR to Slack when it has the `needs review` label and isn't a draft |
 | [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) | Reusable workflow that asks Claude to review a PR when someone comments `/code-review` on it |
 | [`ai-review/instructions.md`](ai-review/instructions.md) | The team's review rules, which Claude follows in every AI code review |
+| [`templates/CLAUDE.md`](templates/CLAUDE.md) | A `CLAUDE.md` for Salesforce repos, with a short version of the team's coding standards for AI coding agents |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Default contributing guide: PR conventions, and where to find each project's branch and release rules |
 
 Edit a file here and it changes for every repo that uses the default.
@@ -107,3 +108,12 @@ The repo needs the [Claude GitHub App](https://github.com/apps/claude) installed
 - `CLAUDE_CODE_OAUTH_TOKEN`, a token made with `claude setup-token` by someone with a Claude subscription. Reviews then count against that person's subscription limits, which they share with their own Claude use, and stop for every repo if the token expires (after a year) or the person's plan changes. Claude Code's docs recommend an API key for secrets shared across repos.
 
 When both reach the workflow, the subscription token is used, and the run log says which one signed in. GitHub runs comment workflows from the default branch only, and the Run workflow button uses the default branch's copy too, so the file doesn't have to be on any other branch.
+
+## Adding the CLAUDE.md briefing to a repo
+
+Claude Code and other AI coding agents read the `CLAUDE.md` at the root of a repo before they write code. [`templates/CLAUDE.md`](templates/CLAUDE.md) gives them a short version of the team's coding standards, so the code follows the review rules from the start. It is for Salesforce repos.
+
+- In a repo with no `CLAUDE.md`, copy the template to the root of the repo and fill in the "This repo" section.
+- In a repo that already has one, copy only the block between the `team-standards:start` and `team-standards:end` lines to the end of the file.
+
+Keep the two marker lines. They show where the shared block is, so a newer version of the template can replace it without touching the rest of the file. Put anything specific to the repo outside the block, such as a client prefix used in place of `R1_`. The AI review lets the rest of a repo's `CLAUDE.md` change the shared rules for that repo, and it treats the block as a copy that changes nothing.
