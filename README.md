@@ -9,6 +9,8 @@ Organization-wide defaults for TheRadicalOnes. GitHub uses these in any repo tha
 | [`.github/workflows/request-review-slack.yml`](.github/workflows/request-review-slack.yml) | Reusable workflow that posts a PR to Slack when it has the `needs review` label and isn't a draft |
 | [`.github/workflows/ai-review.yml`](.github/workflows/ai-review.yml) | Reusable workflow that asks Claude to review a PR when someone comments `/code-review` on it |
 | [`ai-review/instructions.md`](ai-review/instructions.md) | The team's review rules, which Claude follows in every AI code review |
+| [`.github/workflows/ai-review-learn.yml`](.github/workflows/ai-review-learn.yml) | Opens a pull request each night with new review rules taken from people's comments on merged PRs |
+| [`ai-review/rejected.md`](ai-review/rejected.md) | Rules a person turned down, which the learning workflow never proposes again |
 | [`templates/CLAUDE.md`](templates/CLAUDE.md) | A `CLAUDE.md` for Salesforce repos, with a short version of the team's coding standards for AI coding agents |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Default contributing guide: PR conventions, and where to find each project's branch and release rules |
 
@@ -108,6 +110,25 @@ The repo needs the [Claude GitHub App](https://github.com/apps/claude) installed
 - `CLAUDE_CODE_OAUTH_TOKEN`, a token made with `claude setup-token` by someone with a Claude subscription. Reviews then count against that person's subscription limits, which they share with their own Claude use, and stop for every repo if the token expires (after a year) or the person's plan changes. Claude Code's docs recommend an API key for secrets shared across repos.
 
 When both reach the workflow, the subscription token is used, and the run log says which one signed in. GitHub runs comment workflows from the default branch only, and the Run workflow button uses the default branch's copy too, so the file doesn't have to be on any other branch.
+
+## Learning review rules from merged pull requests
+
+[`.github/workflows/ai-review-learn.yml`](.github/workflows/ai-review-learn.yml) runs every night in this repo. No other repo needs a file for it.
+
+1. It lists the pull requests merged across the org since its last nightly run and keeps those with comments from org members or collaborators. Bots, outsiders and commands such as `/code-review` do not count, and the author's own comments do.
+2. Claude turns the comments that teach a general practice into rules. It skips comments about a client's business rules. A rule the review already has gets rewritten when a comment sharpens it, or when the review missed it on that pull request.
+3. The rules go into [`ai-review/instructions.md`](ai-review/instructions.md) and the shared block of [`templates/CLAUDE.md`](templates/CLAUDE.md), in one open pull request from the `ai-review-learn` branch. Later runs add to that pull request until it is merged.
+4. Each run that adds rules posts to Slack with the comments each rule came from. The pull request names no client, because this repo is public, and the run stops if a rule names one of the org's repos or a file the comments were on.
+
+To turn a rule down, move it to [`ai-review/rejected.md`](ai-review/rejected.md) on the pull request's branch. The learning step never proposes a rule listed there.
+
+To learn from one pull request, open **Learn review rules from merged pull requests** in the Actions tab, click **Run workflow** and type the pull request as `AMIA#70`. It can be open or merged. **Notify** chooses where Slack hears about it: `dm` for testing, `channel` for #consulting-dev.
+
+It needs this setup once, at the org level:
+
+- A GitHub App installed on all repos with read and write access to contents and pull requests. Each run asks for a read-only token for all repos and a write token for this repo only. Its client ID goes in the variable `REVIEW_LEARNER_CLIENT_ID` and its private key in the secret `REVIEW_LEARNER_PRIVATE_KEY`.
+- `SLACK_WEBHOOK_URL`, the webhook the review requests already use, and `SLACK_DM_WEBHOOK_URL`, a webhook that posts to one person for test runs.
+- `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY`, as for the AI code review.
 
 ## Adding the CLAUDE.md briefing to a repo
 
