@@ -41,6 +41,16 @@ jobs:
           client-id: ${{ vars.REVIEW_LEARNER_CLIENT_ID }}
           private-key: ${{ secrets.REVIEW_LEARNER_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          permission-pull-requests: read
+
+      - uses: actions/create-github-app-token@v3
+        id: write
+        with:
+          client-id: ${{ vars.REVIEW_LEARNER_CLIENT_ID }}
+          private-key: ${{ secrets.REVIEW_LEARNER_PRIVATE_KEY }}
+          repositories: ${{ github.event.repository.name }}
+          permission-contents: write
+          permission-pull-requests: write
 
       - name: Find the merged pull requests that people reviewed
         id: find
@@ -99,7 +109,7 @@ jobs:
         if: steps.find.outputs.count != '0'
         id: open
         env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
+          GH_TOKEN: ${{ steps.write.outputs.token }}
         run: |
           number=$(gh pr list --repo "$GITHUB_REPOSITORY" --head "$BRANCH" --state open --json number -q '.[0].number')
           echo "number=$number" >> "$GITHUB_OUTPUT"
@@ -206,8 +216,9 @@ jobs:
         if: steps.claude.outputs.structured_output != ''
         id: propose
         env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-          SLUG: ${{ steps.app.outputs.app-slug }}
+          GH_TOKEN: ${{ steps.write.outputs.token }}
+          READ_TOKEN: ${{ steps.app.outputs.token }}
+          SLUG: ${{ steps.write.outputs.app-slug }}
           OPEN_PR: ${{ steps.open.outputs.number }}
           COUNT: ${{ steps.find.outputs.count }}
           SUMMARY: ${{ fromJSON(steps.claude.outputs.structured_output).summary }}
@@ -222,7 +233,7 @@ jobs:
             exit 1
           fi
           {
-            gh repo list "$GITHUB_REPOSITORY_OWNER" --limit 1000 --json name -q '.[].name | select(. != ".github")'
+            GH_TOKEN="$READ_TOKEN" gh repo list "$GITHUB_REPOSITORY_OWNER" --limit 1000 --json name -q '.[].name | select(. != ".github")'
             jq -r '.line_comments[].path | split("/")[-1] | split(".")[0]' "$DATA"/*.json
           } | sort -u > "$RUNNER_TEMP/names"
           leaks=$({ git diff -U0 | grep '^+[^+]'; echo "$SUMMARY"; } | grep -owFf "$RUNNER_TEMP/names" | sort -u || true)
