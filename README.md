@@ -127,7 +127,7 @@ To learn from one pull request, open **Learn review rules from merged pull reque
 It needs this setup once, at the org level:
 
 - A GitHub App installed on all repos with read and write access to contents and pull requests. Each run asks for a read-only token for all repos and a write token for this repo only. Its client ID goes in the variable `REVIEW_LEARNER_CLIENT_ID` and its private key in the secret `REVIEW_LEARNER_PRIVATE_KEY`.
-- `SLACK_WEBHOOK_URL`, the webhook the review requests already use, and `SLACK_DM_WEBHOOK_URL`, a webhook that posts to one person for test runs.
+- `SLACK_LEARN_WEBHOOK_URL`, a webhook that posts to #consulting-dev, and `SLACK_DM_WEBHOOK_URL`, a webhook that posts to one person for test runs.
 - `CLAUDE_CODE_OAUTH_TOKEN` or `ANTHROPIC_API_KEY`, as for the AI code review.
 
 ## Adding the CLAUDE.md briefing to a repo
