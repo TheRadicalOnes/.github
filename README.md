@@ -116,13 +116,13 @@ When both reach the workflow, the subscription token is used, and the run log sa
 [`.github/workflows/ai-review-learn.yml`](.github/workflows/ai-review-learn.yml) runs every night in this repo. No other repo needs a file for it.
 
 1. It lists the pull requests merged across the org since its last nightly run and keeps those with comments from org members or collaborators. Bots, outsiders and commands such as `/code-review` do not count, and the author's own comments do.
-2. Claude turns the comments that teach a general practice into rules. It skips comments about a client's business rules. A rule the review already has gets rewritten when a comment sharpens it, or when the review missed it on that pull request.
+2. Claude decides on every comment, resolved and outdated ones included, and the run fails when it skips one. It turns the comments that teach a general practice into rules. It skips comments about a client's business rules. A rule the review already has gets rewritten when a comment sharpens it, or when the review missed it on that pull request.
 3. The rules go into [`ai-review/instructions.md`](ai-review/instructions.md) and the shared block of [`templates/CLAUDE.md`](templates/CLAUDE.md), in one open pull request from the `ai-review-learn` branch. Later runs add to that pull request until it is merged.
 4. Each run that adds rules posts to Slack with the comments each rule came from. The pull request names no client, because this repo is public, and the run stops if a rule names one of the org's repos or a file the comments were on.
 
 To turn a rule down, move it to [`ai-review/rejected.md`](ai-review/rejected.md) on the pull request's branch. The learning step never proposes a rule listed there.
 
-To learn from one pull request, open **Learn review rules from merged pull requests** in the Actions tab, click **Run workflow** and type the pull request as `AMIA#70`. It can be open or merged. **Notify** chooses where Slack hears about it: `dm` for testing, `channel` for #consulting-dev.
+To learn from one pull request, open **Learn review rules from merged pull requests** in the Actions tab, click **Run workflow** and type the pull request as `AMIA#70`. It can be open or merged. **Notify** chooses where Slack hears about it: `dm` for testing, `channel` for #consulting-dev. A `dm` message also lists Claude's decision on each comment.
 
 It needs this setup once, at the org level:
 
