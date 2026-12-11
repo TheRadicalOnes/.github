@@ -34,15 +34,17 @@ This is the short version of the team's coding standards for Salesforce work. Th
 - A method name starts with a verb with one meaning: `select` queries the database, `get` returns a value that is already in memory, and `create`, `update` and `delete` run that DML.
 - Methods, variables and properties are in camelCase, constants are `static final` in uppercase SNAKE_CASE, and Booleans start with `is`, `has` or `can`.
 - Names are in English, say what the thing is for and avoid abbreviations.
+- A class name and a method name, read together as a call, say what the call does. Name a service after its one job when a call such as `R1_ContactService.updateContacts` would not.
 
 ### Structure
 
-- An object has one trigger, `R1_<Object>Trigger`, which only calls its handler. The handler extends `R1_TriggerHandler` and only routes each event to a service method.
+- An object has one trigger, `R1_<Object>Trigger`, which only calls its handler. The handler extends `R1_TriggerHandler` and only routes each event to a service method. Its only public methods are the event methods it overrides, and its helpers are private.
 - Each class does the job of one layer. Entry points (trigger handlers, `@AuraEnabled` controllers, REST resources, Batch and Queueable classes) call services, services hold the logic and the DML, and selectors hold the queries.
+- Only pure functions are static. A method that queries, runs DML or makes a callout is an instance method that its caller receives through the constructor, so tests can mock it, and a service runs its DML through a DML class it receives the same way.
 - All code handles 200 records at a time, with no SOQL or DML inside a loop.
 - A method stays within 50 lines, 4 parameters, 3 levels of nesting and a cyclomatic complexity of 10.
 - Nothing is hardcoded. Record Ids come from a `DeveloperName`, fixed values are named constants, text shown to users is in Custom Labels, values an admin may change are in Custom Metadata, and endpoints and credentials are in Named Credentials.
-- New metadata uses the API version in `sfdx-project.json`, and a new class behind a user interface gets class access in a permission set in the same change.
+- New metadata uses the API version in `sfdx-project.json`, which should be the latest Salesforce release. To use a newer version, raise it in `sfdx-project.json` in the same change. A new class behind a user interface gets class access in a permission set in the same change.
 
 ### Security
 
@@ -72,7 +74,8 @@ This is the short version of the team's coding standards for Salesforce work. Th
 - Cover the positive case, the negative case, boundary values and user permissions with `System.runAs`. A trigger gets a test with 200 records.
 - Create test data inside the test, with the test data factory and `@TestSetup`. Never use `SeeAllData=true`, and never depend on records or setup that already exist in the org.
 - Use `HttpCalloutMock` for callouts, and run asynchronous code between `Test.startTest()` and `Test.stopTest()`.
-- Do not put `@TestVisible` on a method. Test through the public methods of the class.
+- Never make a method `public` or put `@TestVisible` on it only so a test can call it. Test through the public methods of the class.
+- Write each test as a unit test that mocks the selectors and DML and saves nothing, or as an end-to-end test in the trigger handler's test class that saves real records inside `System.runAs` as a user with the permissions of the people who use the feature.
 
 ### Asynchronous code
 
@@ -82,7 +85,7 @@ This is the short version of the team's coding standards for Salesforce work. Th
 
 ### Comments
 
-- Every class starts with an ApexDoc header that says why the class exists, with no author or date. Public methods get ApexDoc with `@param` and `@return`, and the header of a test class reads `Test class of {@link ClassName}`.
+- Every class starts with an ApexDoc header of one or two plain-text sentences that says why the class exists, with no author, date, HTML tags or retelling of the business process. Public methods get ApexDoc with `@param` and `@return`, and the header of a test class reads `Test class of {@link ClassName}`.
 - A comment explains why the code is there. Do not restate the code, leave commented-out code behind, or name other classes and methods in a comment.
 
 ### Apex formatting
@@ -105,7 +108,7 @@ public with sharing class R1_AccountSelector {
      * @param billingState State the accounts must be in
      * @return Accounts that match
      */
-    public static List<Account> selectByIdsAndState(
+    public List<Account> selectByIdsAndState(
         Set<Id> accountIds,
         String billingState
     ) {
