@@ -269,7 +269,7 @@ A new Flow's API name must start with `R1_`, and its label must follow the patte
 
 ## Comments
 
-- Every class must start with an ApexDoc header that says why the class exists. `@group` and `@example` are added only when they help. The header of a test class reads "Test class of {@link ClassName}" and uses the same `@group` as the class it tests.
+- Every class must start with an ApexDoc header that says why the class exists. The header should be plain text, with no HTML tags such as `<p>`, and its `@description` should say why the class exists in one or two sentences, without the history of the change, the reasoning behind the design or how other components behave, because a long header is skipped and goes out of date. A reason that another rule asks for, such as why the class is `without sharing`, adds one short sentence. To check this, count the sentences in the `@description` of each new or changed header and look for HTML tags in it. `@group` and `@example` are added only when they help. The header of a test class reads "Test class of {@link ClassName}" and uses the same `@group` as the class it tests.
 - ApexDoc should not carry the author, dates or a list of changes, because Git already has them.
 - Public and global methods should have an ApexDoc comment that says why the method exists, with one `@param` line for each parameter and a `@return` line when it returns something.
 - A comment should explain why the code is there or why it is done that way. A comment that repeats what the code or a name already says should be removed.
