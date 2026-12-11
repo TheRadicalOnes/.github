@@ -295,7 +295,7 @@ jobs:
         env:
           NOTIFY: ${{ inputs.notify || 'channel' }}
           DM_WEBHOOK: ${{ secrets.SLACK_DM_WEBHOOK_URL }}
-          CHANNEL_WEBHOOK: ${{ secrets.SLACK_WEBHOOK_URL }}
+          CHANNEL_WEBHOOK: ${{ secrets.SLACK_LEARN_WEBHOOK_URL }}
           URL: ${{ steps.propose.outputs.url }}
           HEADING: ${{ steps.open.outputs.number && 'More review rules proposed' || 'New review rules proposed' }}
           SOURCES: ${{ fromJSON(steps.claude.outputs.structured_output).sources }}
@@ -303,7 +303,7 @@ jobs:
         run: |
           if [ "$NOTIFY" = "dm" ]; then webhook="$DM_WEBHOOK"; else webhook="$CHANNEL_WEBHOOK"; fi
           if [ -z "$webhook" ]; then
-            echo "::error::No Slack webhook for '$NOTIFY'. Set SLACK_DM_WEBHOOK_URL or SLACK_WEBHOOK_URL."
+            echo "::error::No Slack webhook for '$NOTIFY'. Set SLACK_DM_WEBHOOK_URL or SLACK_LEARN_WEBHOOK_URL."
             exit 1
           fi
           payload=$(jq -n --arg url "$URL" --arg heading "$HEADING" --arg sources "$SOURCES" \
