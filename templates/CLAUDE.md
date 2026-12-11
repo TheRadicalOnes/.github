@@ -82,7 +82,7 @@ This is the short version of the team's coding standards for Salesforce work. Th
 
 ### Comments
 
-- Every class starts with an ApexDoc header that says why the class exists, with no author or date. Public methods get ApexDoc with `@param` and `@return`, and the header of a test class reads `Test class of {@link ClassName}`.
+- Every class starts with an ApexDoc header that says in one or two plain sentences why the class exists, with no author, date or background that belongs in the pull request description. Public methods get ApexDoc with `@param` and `@return`, and the header of a test class reads `Test class of {@link ClassName}`.
 - A comment explains why the code is there. Do not restate the code, leave commented-out code behind, or name other classes and methods in a comment.
 
 ### Apex formatting
