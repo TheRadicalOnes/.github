@@ -34,10 +34,12 @@ This is the short version of the team's coding standards for Salesforce work. Th
 - A method name starts with a verb with one meaning: `select` queries the database, `get` returns a value that is already in memory, and `create`, `update` and `delete` run that DML.
 - Methods, variables and properties are in camelCase, constants are `static final` in uppercase SNAKE_CASE, and Booleans start with `is`, `has` or `can`.
 - Names are in English, say what the thing is for and avoid abbreviations.
+- Read a class name and a method name together: a class that does one job is named after that job, not only after its object, as in `R1_ContactAddressSyncService` and not `R1_ContactService.updateContacts`.
 
 ### Structure
 
-- An object has one trigger, `R1_<Object>Trigger`, which only calls its handler. The handler extends `R1_TriggerHandler` and only routes each event to a service method.
+- An object has one trigger, `R1_<Object>Trigger`, which only calls its handler. The handler extends `R1_TriggerHandler` and only routes each event to a service method. Its only public methods are the event methods it overrides, and its helpers are private.
+- Only a pure function is `static`. A method that queries, runs DML, makes a callout or has another side effect is an instance method, so callers can replace it with a mock.
 - Each class does the job of one layer. Entry points (trigger handlers, `@AuraEnabled` controllers, REST resources, Batch and Queueable classes) call services, services hold the logic and the DML, and selectors hold the queries.
 - All code handles 200 records at a time, with no SOQL or DML inside a loop.
 - A method stays within 50 lines, 4 parameters, 3 levels of nesting and a cyclomatic complexity of 10.
@@ -72,7 +74,8 @@ This is the short version of the team's coding standards for Salesforce work. Th
 - Cover the positive case, the negative case, boundary values and user permissions with `System.runAs`. A trigger gets a test with 200 records.
 - Create test data inside the test, with the test data factory and `@TestSetup`. Never use `SeeAllData=true`, and never depend on records or setup that already exist in the org.
 - Use `HttpCalloutMock` for callouts, and run asynchronous code between `Test.startTest()` and `Test.stopTest()`.
-- Do not put `@TestVisible` on a method. Test through the public methods of the class.
+- Never make a method `public`, `global` or `@TestVisible` only so a test can call it. Test through the public methods of the class.
+- A unit test mocks the selectors and the DML. A test that saves real records is an end-to-end test in the trigger handler's test class, and it runs inside `System.runAs` as a user with the permissions of the people who use the feature.
 
 ### Asynchronous code
 
@@ -82,7 +85,7 @@ This is the short version of the team's coding standards for Salesforce work. Th
 
 ### Comments
 
-- Every class starts with an ApexDoc header that says why the class exists, with no author or date. Public methods get ApexDoc with `@param` and `@return`, and the header of a test class reads `Test class of {@link ClassName}`.
+- Every class starts with an ApexDoc header that says why the class exists in one or two sentences of plain text, with no HTML tags such as `<p>` and no author or date. Public methods get ApexDoc with `@param` and `@return`, and the header of a test class reads `Test class of {@link ClassName}`.
 - A comment explains why the code is there. Do not restate the code, leave commented-out code behind, or name other classes and methods in a comment.
 
 ### Apex formatting
@@ -105,7 +108,7 @@ public with sharing class R1_AccountSelector {
      * @param billingState State the accounts must be in
      * @return Accounts that match
      */
-    public static List<Account> selectByIdsAndState(
+    public List<Account> selectByIdsAndState(
         Set<Id> accountIds,
         String billingState
     ) {

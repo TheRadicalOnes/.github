@@ -76,7 +76,7 @@ Complexity and size have a target and a hard limit, and lines that hold only com
 - An object must have one trigger, named `R1_<Object>Trigger`, that handles every event it needs, and a pull request must not add a second one.
 - A trigger must only call its handler, with no SOQL, DML or business logic of its own.
 - A handler must extend `R1_TriggerHandler` and be named `R1_<Object>TriggerHandler`. On an object that belongs to a managed package with its own trigger framework, such as Fonteva, the handler uses that framework.
-- A handler must only route each event, and the business logic lives in service classes with one method for each behavior.
+- A handler must only route each event, and the business logic lives in service classes with one method for each behavior. The only public methods of a handler are the event methods it overrides, and any helper it needs must be private, because no code outside the trigger framework should call into a handler.
 - Trigger code must handle every record it receives, which can be 200 in one run, and must not read only `Trigger.new[0]` or the first item of a list.
 - An after trigger must not update the same records that fired it, because that logic belongs in a before trigger.
 - A Flow and a trigger must not do the same job for the same event on one object.
@@ -164,7 +164,7 @@ public with sharing class R1_AccountSelector {
      * @param billingState State the accounts must be in
      * @return Accounts that match
      */
-    public static List<Account> selectByIdsAndState(
+    public List<Account> selectByIdsAndState(
         Set<Id> accountIds,
         String billingState
     ) {
@@ -192,7 +192,7 @@ public with sharing class R1_AccountSelector {
 
 The name of a new class, trigger or other component must follow these rules. Names inside the code, such as methods, variables, properties and constants, should follow them.
 
-- Names must be in English and say what the thing is for. A name that needs a comment to explain it should change: `notifyOwnerWhenTaskIsUpdated` is clear and `notifyUser` is not.
+- Names must be in English and say what the thing is for. A name that needs a comment to explain it should change: `notifyOwnerWhenTaskIsUpdated` is clear and `notifyUser` is not. Read a new class name and its method names together, the way a caller writes them: a service named only after its object, with a method such as `R1_ContactService.updateContacts`, does not say what changes, so a class that does one job should be named after that job, as in `R1_ContactAddressSyncService`.
 - Names should be easy to say, should avoid abbreviations and filler words such as Data, Info and Object, and should use one word for one concept. Common acronyms such as URL and HTTP are fine.
 - A single-letter name should be used only for a loop index (`i`, `j`, `k`) or a variable that lives for up to three lines. A variable name should stay under 30 characters.
 
@@ -269,7 +269,7 @@ A new Flow's API name must start with `R1_`, and its label must follow the patte
 
 ## Comments
 
-- Every class must start with an ApexDoc header that says why the class exists. `@group` and `@example` are added only when they help. The header of a test class reads "Test class of {@link ClassName}" and uses the same `@group` as the class it tests.
+- Every class must start with an ApexDoc header that says why the class exists. The `@description` should be one or two sentences of plain text, with one more only for a reason another rule asks for, such as why the class is `without sharing`. Count the sentences of each new header, and report one that runs longer, explains how other code or a package behaves, walks through every case, or uses HTML tags such as `<p>`, because a long header is skipped and goes stale. `@group` and `@example` are added only when they help. The header of a test class reads "Test class of {@link ClassName}" and uses the same `@group` as the class it tests.
 - ApexDoc should not carry the author, dates or a list of changes, because Git already has them.
 - Public and global methods should have an ApexDoc comment that says why the method exists, with one `@param` line for each parameter and a `@return` line when it returns something.
 - A comment should explain why the code is there or why it is done that way. A comment that repeats what the code or a name already says should be removed.
@@ -339,7 +339,7 @@ JavaScript and TypeScript should use 2 spaces for indentation, double quotes for
 
 These rules are not in the Code Conventions and Guideline document yet.
 
-- `@TestVisible` must not be put on a method. Tests go through the public methods of a class, and logic that needs its own test moves to a place where it can be public. A `@TestVisible` field or constructor is fine.
+- A method must not be made `public`, `global` or `@TestVisible` only so that a test can call it. Tests go through the public methods of a class, and logic that needs its own test moves to a place where it can be public, such as a service. Check each new `public` or `global` method: when the only code in the repo that calls it is in test classes, it must be `private` and tested through the method that calls it. A `@TestVisible` field or constructor is fine.
 - A new metadata file must declare the newest API version the repo uses, which is `sourceApiVersion` in `sfdx-project.json`, and must not keep an older version copied from a neighboring file.
 - A new Apex class behind a user interface, meaning a class with `@AuraEnabled` methods or the controller of a Visualforce page, must get Apex class access in a permission set or a profile in the same pull request.
 - Tests must not depend on data or setup that happens to exist in the org, such as existing records, the currency setup, default record types or features that are switched on. A test creates or mocks what it needs, so it passes in an empty org.
@@ -347,3 +347,5 @@ These rules are not in the Code Conventions and Guideline document yet.
 - A class or method that a test replaces with a mock must be declared `virtual`, because Apex classes and methods cannot be extended or overridden by default.
 - A Batch class, and any other job or script that changes or deletes many records in one run, should have a dry-run mode that is chosen by a parameter. In that mode the job runs the same query and the same logic, makes no DML, callouts or emails, and reports what it would have changed. A test should prove that the dry run writes nothing. This is for jobs that are started to process many records, and not for trigger or service code that handles the records of one save.
 - A comment should not name other classes, methods, fields or triggers, because a rename makes the comment wrong. ApexDoc links such as `{@link}` and `@see` are fine.
+- Only a pure function may be `static`: a method that works only from its parameters and has no SOQL, DML, callout, email or other side effect. Every other method must be an instance method, called as in `new R1_AccountSelector().selectByIds(accountIds)`, because a caller cannot replace a static method with a mock. Check each new `static` method outside test classes for SOQL, DML, `Database` calls, callouts and calls to other methods that do these. Constants, and test data factories, which no test mocks, are not affected.
+- Each test should be either a unit test or an end-to-end test. A unit test replaces the selectors and the DML with mocks, so it runs fast and needs no records, which means a service should run its DML through a class that a test can replace. A test that saves real records is an end-to-end test: it belongs in the test class of the trigger handler, goes through the trigger, and must run inside `System.runAs` as a user with the profile and permission sets of the people who use the feature. A test that does real DML as the running user is slow and still proves nothing about permissions.
