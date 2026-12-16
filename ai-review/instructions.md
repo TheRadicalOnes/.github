@@ -291,6 +291,8 @@ These rules follow Salesforce's [best practices for Lightning Web Components](ht
 - Components that need the same data should share it through properties and events, or through one component that loads it, so that each one does not call the server on its own.
 - Data the user may never look at should load only when it is needed, for example inside a `lightning-tab` or behind conditional rendering.
 - After Apex changes data, the component should refresh what it shows, with `refreshApex()` for wired Apex data and `notifyRecordUpdateAvailable()` for records that Lightning Data Service holds.
+- A component must read only the fields its Apex method returns. An `@AuraEnabled` response leaves out a field whose value is null, and leaves out a relationship such as `Account__r` when the lookup is empty, so the component must handle both as absent.
+- A button that calls Apex or saves a record must be disabled while the call runs, so that a second click does not save twice.
 
 ### Communication
 
@@ -308,6 +310,8 @@ These rules follow Salesforce's [best practices for Lightning Web Components](ht
 - A listener added to `window`, `document` or anything else outside the component must be removed in `disconnectedCallback`.
 - The component should change what the user sees through fields and getters in the template. Direct DOM changes with `setAttribute`, `classList` or `style` should be used only when the template cannot express the change.
 - A value that can be worked out from another field should be a getter and not a second field, and fields that change together should be grouped in one object.
+- A component should hold its loading, error and loaded state in one field with one value per state, such as `{ status: "loading" }`, `{ status: "error", message }` and `{ status: "ready", data }`, and not in separate flags such as `isLoading` and `error` that can disagree.
+- Every handler and property that a template names must exist in the component's class.
 - Logic that is not about the user interface should live in a separate module, so that it can be tested and reused without the component.
 - Navigation should use `NavigationMixin` from `lightning/navigation` and not `window.location`.
 - `console` calls should be removed before merging.
