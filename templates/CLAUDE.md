@@ -124,6 +124,7 @@ public with sharing class R1_AccountSelector {
 - Use Lightning Data Service before Apex, and mark an Apex method that only reads data `@AuraEnabled(cacheable=true)`.
 - Pass data down through `@api` properties and up through `CustomEvent`. Never change an object that came from `@api` or `@wire`, and work on a shallow copy when you need to.
 - Give every item in a `for:each` loop a `key`, and remove a listener added to `window` or `document` in `disconnectedCallback`.
+- Read only the fields an Apex method returns, and treat a null field or an empty lookup as absent. Disable a save button while its call runs, and make sure every handler a template names exists in the class.
 - Use base Lightning components and the Lightning Design System before custom markup and CSS.
 - Write a Jest test for every new component.
 - JavaScript and TypeScript use 2 spaces, double quotes and semicolons.
