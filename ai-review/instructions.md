@@ -183,7 +183,9 @@ public with sharing class R1_AccountSelector {
 - New and changed behavior must have tests. The team's standard is 85% coverage in each class, from tests with assertions.
 - Every test method must have assertions, and every assertion must carry a message that explains the failure. New tests should use the `Assert` class, such as `Assert.areEqual` and `Assert.isTrue`.
 - Tests should cover the positive case, the negative case, boundary values and user permissions with `System.runAs`. A trigger must have a test with 200 records.
-- Test data must be created inside the test, with a test data factory (`R1_TestDataFactory`) and `@TestSetup`. `SeeAllData=true` must not be used.
+- Logic should be tested without the database where it can be. Pure logic should take values and return values, and its tests should pass records built in memory. A service should reach its queries and DML through a seam, such as a selector whose `getInstance()` returns a static instance that a test replaces with a fake.
+- Tests that run DML should be kept for what only the database can prove: a trigger routing to its handler, a managed package's own trigger work, a validation rule, sharing and field access under `System.runAs`, and the 200-record test.
+- Test data must be created inside each test method, with a test data factory (`R1_TestDataFactory`) or test record builders. `@TestSetup` must not be used, because it runs before every method in the class and no test then controls its own setup. `SeeAllData=true` must not be used.
 - Tests must not make real callouts and use `HttpCalloutMock` in their place.
 - Asynchronous code must run between `Test.startTest()` and `Test.stopTest()`, so the job finishes before the assertions.
 - Test data must satisfy the active validation rules. A rule must not be switched off to make a test pass.
@@ -331,8 +333,8 @@ These rules follow Salesforce's [best practices for Lightning Web Components](ht
 
 ### Jest tests
 
-- Every new component should have a Jest test.
-- A test should check what the component does from the outside. It sets public properties and fires events, then checks the rendered DOM and the events the component dispatches.
+- A component's logic should live in plain JavaScript or TypeScript modules, and each module should have Jest tests. A component whose logic lives in tested modules needs no render test.
+- A render test, where a component has one, should check what the component does from the outside. It sets public properties and fires events, then checks the rendered DOM and the events the component dispatches.
 - `@api` should not be added to a property or method only so that a test can reach it.
 
 ### Formatting

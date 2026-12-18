@@ -70,9 +70,11 @@ This is the short version of the team's coding standards for Salesforce work. Th
 - Write the tests with the change. The standard is 85% coverage in each class, from tests that assert.
 - Every assertion uses the `Assert` class and carries a message that explains the failure.
 - Cover the positive case, the negative case, boundary values and user permissions with `System.runAs`. A trigger gets a test with 200 records.
-- Create test data inside the test, with the test data factory and `@TestSetup`. Never use `SeeAllData=true`, and never depend on records or setup that already exist in the org.
+- Test logic without the database where you can. Pure logic takes values and returns values, and its tests pass records built in memory. A service reaches its queries and DML through a seam, a selector whose `getInstance()` returns a static instance that a test replaces with a fake.
+- Keep the tests that run DML for what only the database can prove: a trigger routing to its handler, a managed package's own trigger work, a validation rule, sharing and field access under `System.runAs`, and the 200-record test.
+- Each test method creates the data it needs inside the test, through the test data factory or test record builders. Do not use `@TestSetup`: it runs before every method in the class, so no test controls its own setup. Never use `SeeAllData=true`, and never depend on records or setup that already exist in the org.
 - Use `HttpCalloutMock` for callouts, and run asynchronous code between `Test.startTest()` and `Test.stopTest()`.
-- Do not put `@TestVisible` on a method. Test through the public methods of the class.
+- Do not put `@TestVisible` on a method. Test through the public methods of the class. The `@TestVisible private static` instance field of a seam is fine.
 
 ### Asynchronous code
 
@@ -126,7 +128,7 @@ public with sharing class R1_AccountSelector {
 - Give every item in a `for:each` loop a `key`, and remove a listener added to `window` or `document` in `disconnectedCallback`.
 - Read only the fields an Apex method returns, and treat a null field or an empty lookup as absent. Disable a save button while its call runs, and make sure every handler a template names exists in the class.
 - Use base Lightning components and the Lightning Design System before custom markup and CSS.
-- Write a Jest test for every new component.
+- Put a component's logic in plain JavaScript or TypeScript modules and give each module Jest tests. A component whose logic lives in tested modules needs no render test.
 - JavaScript and TypeScript use 2 spaces, double quotes and semicolons.
 
 ### Flows and validation rules
